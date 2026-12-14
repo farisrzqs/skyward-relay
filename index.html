@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Skyward Relay — 60-Second Booth Run</title>
+<meta name="description" content="A 60-second HD-2D booth mini game: dodge storm sprites, chain sky shards, beat the board.">
+<style>
+  :root{--ink:#1b2340;--cream:#fff6e6;--teal:#14b8a6;--coral:#ff6b57;--gold:#ffc947}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--cream)}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+  .hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 18px;gap:12px}
+  .card{background:rgba(27,35,64,.72);border:2px solid rgba(255,246,230,.25);border-radius:14px;padding:8px 14px;backdrop-filter:blur(3px)}
+  .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;font-weight:700}
+  .big{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+  #comboCard{text-align:center;min-width:118px}
+  #comboVal{color:var(--gold)}
+  #comboCard.pop{animation:pop .18s ease-out}
+  @keyframes pop{40%{transform:scale(1.14)}}
+  #timeWrap{flex:1;max-width:520px;margin-top:6px}
+  #timeBarOuter{height:16px;border:2px solid rgba(255,246,230,.4);border-radius:99px;overflow:hidden;background:rgba(27,35,64,.6)}
+  #timeBar{height:100%;width:100%;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:99px;transition:width .1s linear}
+  #timeBar.low{background:linear-gradient(90deg,var(--coral),var(--gold))}
+  #timeText{text-align:center;font-weight:900;font-size:20px;margin-top:2px;text-shadow:0 2px 0 rgba(27,35,64,.6)}
+  #hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:15px;font-weight:700;text-shadow:0 2px 6px rgba(27,35,64,.9)}
+  #hint b{background:var(--cream);color:var(--ink);border-radius:6px;padding:1px 8px;margin:0 2px}
+  .popup{position:absolute;left:50%;top:38%;transform:translate(-50%,0);font-weight:900;font-size:30px;color:var(--gold);text-shadow:0 3px 0 rgba(27,35,64,.75);animation:rise .8s ease-out forwards;pointer-events:none}
+  .popup.bad{color:var(--coral)} .popup.good{color:var(--teal)}
+  @keyframes rise{to{transform:translate(-50%,-64px);opacity:0}}
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5vh;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 65%,transparent 30%,rgba(27,35,64,.55) 100%)}
+  .hidden{display:none!important}
+  h1{font-size:clamp(44px,9vw,92px);font-weight:900;letter-spacing:.01em;line-height:.95;color:var(--cream);text-shadow:0 5px 0 var(--ink),0 10px 28px rgba(0,0,0,.45)}
+  h1 .accent{color:var(--gold)}
+  .tagline{font-size:clamp(16px,2.6vw,22px);font-weight:700;margin:12px 0 4px;text-shadow:0 2px 8px rgba(27,35,64,.9)}
+  .rules{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+  .rule{background:rgba(27,35,64,.78);border:2px solid rgba(255,246,230,.25);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px}
+  .rule b{color:var(--gold)}
+  button{pointer-events:auto;cursor:pointer;border:0;border-radius:16px;background:var(--coral);color:#fff;font:inherit;font-weight:900;font-size:24px;padding:16px 44px;box-shadow:0 6px 0 #c93e34,0 14px 30px rgba(0,0,0,.4);transition:transform .08s}
+  button:hover{transform:translateY(-2px) scale(1.02)} button:active{transform:translateY(3px);box-shadow:0 2px 0 #c93e34}
+  .small{margin-top:14px;font-size:14px;opacity:.9;font-weight:600;text-shadow:0 2px 6px rgba(27,35,64,.9)}
+  #rank{font-size:110px;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 6px 0 var(--ink)}
+  #finalScore{font-size:44px;font-weight:900}
+  #board{margin:14px 0;background:rgba(27,35,64,.8);border:2px solid rgba(255,246,230,.25);border-radius:16px;padding:12px 22px;min-width:280px}
+  #board h2{font-size:14px;letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin-bottom:6px}
+  #board ol{list-style:none;font-weight:800;font-size:18px}
+  #board li{display:flex;justify-content:space-between;gap:28px;padding:2px 0}
+  #board li.me{color:var(--gold)}
+  #initials{pointer-events:auto;font:inherit;font-weight:900;font-size:24px;text-align:center;text-transform:uppercase;width:120px;padding:8px;border-radius:12px;border:3px solid var(--gold);background:var(--ink);color:var(--cream);letter-spacing:.3em}
+  #count{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-size:150px;font-weight:900;color:var(--cream);text-shadow:0 8px 0 var(--ink);pointer-events:none}
+  #flash{position:fixed;inset:0;background:var(--coral);opacity:0;pointer-events:none;z-index:6}
+  #shieldTag{color:var(--teal);font-weight:900}
+  @media (max-width:640px){.big{font-size:24px}#hint{display:none}#comboCard{min-width:88px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="flash"></div>
+
+<div class="hud hidden" id="hud">
+  <div id="topbar">
+    <div class="card"><div class="label">Score</div><div class="big" id="scoreVal">0</div></div>
+    <div id="timeWrap"><div id="timeBarOuter"><div id="timeBar"></div></div><div id="timeText">60</div></div>
+    <div class="card" id="comboCard"><div class="label">Combo <span id="shieldTag"></span></div><div class="big" id="comboVal">×1</div></div>
+  </div>
+  <div id="hint"><b>←</b><b>→</b> switch lane &nbsp; <b>SPACE</b> jump the low storms &nbsp; stay grounded under high storms</div>
+</div>
+
+<div id="count" class="hidden">3</div>
+
+<section class="overlay" id="title">
+  <h1>SKYWARD<br><span class="accent">RELAY</span></h1>
+  <p class="tagline">One courier. One sky-road. Sixty seconds.</p>
+  <div class="rules">
+    <div class="rule">Grab <b>sky shards</b> to grow your combo</div>
+    <div class="rule"><b>Jump</b> low storms</div>
+    <div class="rule">Stay <b>grounded</b> under high storms</div>
+  </div>
+  <button id="startBtn">START RUN</button>
+  <p class="small">Arrow keys / A D to switch lane · Space to jump · tap left, right, or centre on touch screens<br>Best score on this machine: <b id="bestVal">0</b></p>
+</section>
+
+<section class="overlay hidden" id="results">
+  <div class="label" style="font-size:14px">Time! Your rank</div>
+  <div id="rank">B</div>
+  <div id="finalScore">0</div>
+  <p class="small" id="finalStats"></p>
+  <div id="board"><h2>Booth board — this machine</h2><ol id="boardList"></ol></div>
+  <div id="initialsRow" class="hidden" style="margin-bottom:14px">
+    <label class="small" for="initials">You made the board! Your initials:</label><br>
+    <input id="initials" maxlength="3" value="ACE" autocomplete="off">
+  </div>
+  <button id="againBtn">RUN IT BACK</button>
+  <p class="small">Press Enter to play again — the next person in line is watching.</p>
+</section>
+
+<script type="importmap">{"imports":{"three":"./src/three.module.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

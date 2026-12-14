@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+video/raw/
+video/frames/
+video/frames-seq/
+video/*.mp4
+video/*.webm
+video/*.png
+video/vo/
