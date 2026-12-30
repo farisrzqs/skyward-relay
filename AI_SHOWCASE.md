@@ -62,8 +62,8 @@ passed: all 60,000 generated spawn rows checked solvable. WebStorm
 inspections were run over `src/` with the Project Default profile
 through the IDE's own inspection runner (`inspect.sh`); the scan
 completed and produced no problem reports for `src/`. A screenshot of
-the session is kept with this story as
-`screenshots/webstorm-session-20261230.png`. Junie and JetBrains Air
+the session was captured on 30 December 2026 and is kept with the
+submission evidence. Junie and JetBrains Air
 were not used in this session, so no prompts or generated output from
 them are claimed here. The GUI activation dialog could not reach the
 JetBrains licensing server from this machine (an SSL error through the
@@ -87,6 +87,6 @@ human, on purpose.
 - `src/logic.js` and `tests/logic.test.mjs`, the 60,000-row check
 - `tests/browser.test.mjs`, headless playtest and screenshots
 - `tools_build_sprites.py`, sprites drawn in code, locked palette
-- `screenshots/webstorm-session-20261230.png`, WebStorm session, 30 December 2026
+- WebStorm session screenshot, captured 30 December 2026, kept with the submission evidence
 
 Deadline for the bonus field: 13 January 2027, 02:00 WIB.
